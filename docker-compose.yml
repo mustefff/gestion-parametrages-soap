@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  # Service MySQL
+  parametrages-mysql:
+    image: mysql:8.0
+    container_name: parametrages-mysql-v2
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: gestion_parametrages
+      MYSQL_USER: gestion_user
+      MYSQL_PASSWORD: gestion_password
+    ports:
+      - "3307:3306"
+    volumes:
+      - ./docker-m1gl/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+      - mysql_data:/var/lib/mysql
+    networks:
+      - parametrages-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  # Service Tomcat avec l'application SOAP
+  parametrages-tomcat:
+    build:
+      context: .
+      dockerfile: docker-m1gl/Dockerfile
+    container_name: parametrages-tomcat-v2
+    ports:
+      - "8081:8080"
+    depends_on:
+      parametrages-mysql:
+        condition: service_healthy
+    networks:
+      - parametrages-network
+    environment:
+      - CATALINA_OPTS=-Xmx512m -Xms256m
+
+volumes:
+  mysql_data:
+
+networks:
+  parametrages-network:
+    driver: bridge
